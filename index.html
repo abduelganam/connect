@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ConnectSphere - Company-Agent Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-router-dom@6.25.1/umd/react-router-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-presets="react,typescript">
+// --- Start of inlined script ---
+
+// React and React Router DOM are available as globals (React, ReactDOM, ReactRouterDOM)
+const { useState, createContext, useContext, StrictMode } = React;
+const { HashRouter, Routes, Route, useLocation, NavLink, useNavigate, Link, Navigate, Outlet } = ReactRouterDOM;
+
+// From types.ts
+const UserRole = {
+  COMPANY: 'Company',
+  AGENT: 'Agent',
+  ADMIN: 'Admin',
+};
+
+// From context/AuthContext.tsx
+const AuthContext = createContext(undefined);
+
+const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+
+  const login = (email, role) => {
+    setUser({ email, role });
+  };
+
+  const logout = () => {
+    setUser(null);
+  };
+
+  const isAuthenticated = !!user;
+
+  return (
+    <AuthContext.Provider value={{ user, login, logout, isAuthenticated }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};
+
+
+// From components/CompanyCard.tsx
+const CompanyCard = ({ name, industry, description, imageUrl }) => {
+  return (
+    <div className="bg-white rounded-lg shadow-lg overflow-hidden transform hover:scale-105 transition-transform duration-300">
+      <img className="w-full h-48 object-cover" src={imageUrl} alt={name} />
+      <div className="p-6">
+        <h3 className="text-xl font-semibold text-gray-800 mb-2">{name}</h3>
+        <p className="text-sm text-blue-500 font-medium mb-3">{industry}</p>
+        <p className="text-gray-600 text-base mb-4">{description}</p>
+        <div className="flex justify-end space-x-3">
+          <button className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500">View</button>
+          <button className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">Contact</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// From components/AgentCard.tsx
+const AgentCard = ({ name, specialty, experience, imageUrl }) => {
+  return (
+    <div className="bg-white rounded-lg shadow-lg overflow-hidden transform hover:scale-105 transition-transform duration-300">
+      <img className="w-full h-48 object-cover object-center" src={imageUrl} alt={name} />
+      <div className="p-6">
+        <h3 className="text-xl font-semibold text-gray-800 mb-2">{name}</h3>
+        <p className="text-sm text-blue-500 font-medium mb-1">{specialty}</p>
+        <p className="text-gray-500 text-sm mb-4">{experience} years of experience</p>
+        <div className="flex justify-end space-x-3">
+          <button className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500">View</button>
+          <button className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">Contact</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// From components/ProtectedRoute.tsx
+const ProtectedRoute = () => {
+  const { isAuthenticated } = useAuth();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <Outlet />;
+};
+
+// From components/Footer.tsx
+const Footer = () => {
+  return (
+    <footer className="bg-gray-800 text-white">
+      <div className="container mx-auto px-6 py-8">
+        <div className="flex flex-col items-center justify-between sm:flex-row">
+          <a href="#" className="text-xl font-bold hover:text-gray-300">ConnectSphere</a>
+          <div className="text-center my-4 sm:my-0">
+            <p className="text-gray-400">All rights reserved Abdu Elganam 2025</p>
+          </div>
+          <div className="flex -mx-2">
+             <a href="#" className="mx-2 text-gray-400 hover:text-gray-300" aria-label="Facebook">
+                FB
+             </a>
+             <a href="#" className="mx-2 text-gray-400 hover:text-gray-300" aria-label="Twitter">
+                TW
+             </a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+};
+
+// From components/Navbar.tsx
+const NavLinkItem = ({ to, children }) => (
+  <NavLink
+    to={to}
+    className={({ isActive }) =>
+      `block py-2 px-3 rounded md:p-0 ${
+        isActive ? 'text-white bg-blue-700 md:bg-transparent md:text-blue-500' : 'text-gray-700 hover:bg-gray-100 md:hover:bg-transparent md:hover:text-blue-700'
+      }`
+    }
+  >
+    {children}
+  </NavLink>
+);
+
+const Navbar = () => {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { isAuthenticated, logout, user } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
+  return (
+    <nav className="bg-white border-gray-200 px-4 sm:px-6 py-2.5 shadow-md sticky top-0 z-50">
+      <div className="container flex flex-wrap justify-between items-center mx-auto">
+        <NavLink to="/" className="flex items-center">
+          <svg className="w-8 h-8 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          <span className="self-center text-xl font-semibold whitespace-nowrap text-gray-800">ConnectSphere</span>
+        </NavLink>
+        <button
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+          type="button"
+          className="inline-flex items-center p-2 ml-3 text-sm text-gray-500 rounded-lg md:hidden hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200"
+          aria-controls="navbar-default"
+          aria-expanded={isMenuOpen}
+        >
+          <span className="sr-only">Open main menu</span>
+          <svg className="w-6 h-6" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fillRule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd"></path></svg>
+        </button>
+        <div className={`${isMenuOpen ? 'block' : 'hidden'} w-full md:block md:w-auto`} id="navbar-default">
+          <ul className="flex flex-col p-4 mt-4 bg-gray-50 rounded-lg border border-gray-100 md:flex-row md:space-x-8 md:mt-0 md:text-sm md:font-medium md:border-0 md:bg-white">
+            <li><NavLinkItem to="/">Home</NavLinkItem></li>
+            <li><NavLinkItem to="/about">About</NavLinkItem></li>
+            <li><NavLinkItem to="/contact">Contact</NavLinkItem></li>
+            {isAuthenticated ? (
+              <>
+                <li><NavLinkItem to="/dashboard">Dashboard</NavLinkItem></li>
+                <li>
+                  <button onClick={handleLogout} className="block w-full text-left py-2 px-3 text-gray-700 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-blue-700 md:p-0">Logout</button>
+                </li>
+              </>
+            ) : (
+              <>
+                <li><NavLinkItem to="/login">Login</NavLinkItem></li>
+                <li><NavLinkItem to="/register">Register</NavLinkItem></li>
+              </>
+            )}
+          </ul>
+        </div>
+      </div>
+    </nav>
+  );
+};
+
+
+// From pages/HomePage.tsx
+const HomePage = () => {
+  return (
+    <div className="bg-white">
+      {/* Hero Section */}
+      <div className="relative bg-gray-50">
+        <div className="container mx-auto px-6 py-24 md:py-32 lg:py-40 text-center">
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-tight">
+            Connecting Companies and Agents, <span className="text-blue-600">Seamlessly</span>.
+          </h1>
+          <p className="mt-6 max-w-2xl mx-auto text-lg md:text-xl text-gray-600">
+            The ultimate platform for businesses to find expert agents and for agents to discover exciting opportunities.
+          </p>
+          <div className="mt-10 flex flex-col sm:flex-row justify-center items-center gap-4">
+            <Link to="/register" className="w-full sm:w-auto inline-block bg-blue-600 text-white font-bold py-3 px-8 rounded-lg text-lg hover:bg-blue-700 transition-colors duration-300">
+              Get Started
+            </Link>
+            <Link to="/login" className="w-full sm:w-auto inline-block bg-gray-200 text-gray-800 font-bold py-3 px-8 rounded-lg text-lg hover:bg-gray-300 transition-colors duration-300">
+              Login
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Features Section */}
+      <section className="py-20 bg-white">
+        <div className="container mx-auto px-6">
+          <h2 className="text-3xl font-bold text-center text-gray-800 mb-12">How It Works</h2>
+          <div className="flex flex-wrap -mx-4">
+            <div className="w-full md:w-1/3 px-4 mb-8">
+              <div className="bg-gray-50 p-8 rounded-lg shadow-md text-center">
+                <div className="text-blue-600 mb-4">
+                  <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                </div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">Create a Profile</h3>
+                <p className="text-gray-600">Companies and agents can easily sign up and create detailed profiles to showcase their needs or skills.</p>
+              </div>
+            </div>
+            <div className="w-full md:w-1/3 px-4 mb-8">
+              <div className="bg-gray-50 p-8 rounded-lg shadow-md text-center">
+                <div className="text-blue-600 mb-4">
+                  <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">Discover Matches</h3>
+                <p className="text-gray-600">Our smart matching system helps you find the perfect partner based on your requirements and expertise.</p>
+              </div>
+            </div>
+            <div className="w-full md:w-1/3 px-4 mb-8">
+              <div className="bg-gray-50 p-8 rounded-lg shadow-md text-center">
+                <div className="text-blue-600 mb-4">
+                  <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a2 2 0 01-2-2V7a2 2 0 012-2h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293H17z"></path></svg>
+                </div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">Connect & Collaborate</h3>
+                <p className="text-gray-600">Use our secure platform to communicate, negotiate, and start collaborating on projects.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+};
+
+// From pages/AboutPage.tsx
+const AboutPage = () => {
+  return (
+    <div className="bg-gray-50 py-16 md:py-24">
+      <div className="container mx-auto px-6">
+        <div className="max-w-4xl mx-auto">
+          <h1 className="text-4xl md:text-5xl font-extrabold text-center text-gray-900 mb-6">About ConnectSphere</h1>
+          <p className="text-lg text-center text-gray-600 mb-12">
+            We are dedicated to bridging the gap between businesses seeking specialized talent and expert agents looking for their next big opportunity.
+          </p>
+
+          <div className="bg-white p-8 md:p-12 rounded-lg shadow-xl space-y-8">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-800 mb-4">Our Mission</h2>
+              <p className="text-gray-700 leading-relaxed">
+                Our mission is to create a transparent, efficient, and reliable ecosystem where companies can effortlessly connect with a global network of professional agents. We believe that the right connection can unlock immense potential, driving growth and innovation for both parties. ConnectSphere is the catalyst for these powerful partnerships.
+              </p>
+            </div>
+            
+            <div>
+              <h2 className="text-2xl font-bold text-gray-800 mb-4">How We Help Companies</h2>
+              <p className="text-gray-700 leading-relaxed">
+                Finding the right agent with the specific skills you need can be a daunting task. ConnectSphere simplifies this process by providing a curated database of verified agents. Companies can browse profiles, review past work, and initiate contact with confidence, saving valuable time and resources.
+              </p>
+            </div>
+
+            <div>
+              <h2 className="text-2xl font-bold text-gray-800 mb-4">How We Empower Agents</h2>
+              <p className="text-gray-700 leading-relaxed">
+                For agents, finding a steady stream of quality projects is key to a successful career. Our platform offers a direct channel to companies actively seeking your expertise. Build your profile, showcase your portfolio, and let the opportunities come to you. We handle the discovery so you can focus on what you do best.
+              </p>
+            </div>
+
+            <div className="border-t border-gray-200 pt-8">
+                <h2 className="text-2xl font-bold text-center text-gray-800 mb-4">Join Our Growing Community</h2>
+                <p className="text-gray-700 text-center leading-relaxed">
+                    Whether you're a company aiming for new heights or an agent ready to take on new challenges, ConnectSphere is your trusted partner. Join us today and become part of a thriving professional network.
+                </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// From pages/ContactPage.tsx
+const ContactPage = () => {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [isSubmitted, setIsSubmitted] = useState(false);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    // In a real app, you would handle form submission here (e.g., API call)
+    console.log({ name, email, message });
+    setIsSubmitted(true);
+    setName('');
+    setEmail('');
+    setMessage('');
+    setTimeout(() => setIsSubmitted(false), 5000); // Reset after 5 seconds
+  };
+
+  return (
+    <div className="bg-gray-50 py-16">
+      <div className="container mx-auto px-6">
+        <div className="max-w-2xl mx-auto bg-white p-8 rounded-lg shadow-lg">
+          <h1 className="text-3xl font-bold text-center text-gray-800 mb-2">Get In Touch</h1>
+          <p className="text-center text-gray-600 mb-8">We'd love to hear from you. Please fill out the form below.</p>
+          
+          {isSubmitted && (
+            <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-6" role="alert">
+              <strong className="font-bold">Thank you!</strong>
+              <span className="block sm:inline"> Your message has been sent successfully.</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit}>
+            <div className="mb-6">
+              <label htmlFor="name" className="block text-gray-700 text-sm font-bold mb-2">
+                Full Name
+              </label>
+              <input
+                type="text"
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="shadow appearance-none border rounded w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="John Doe"
+                required
+              />
+            </div>
+            <div className="mb-6">
+              <label htmlFor="email" className="block text-gray-700 text-sm font-bold mb-2">
+                Email Address
+              </label>
+              <input
+                type="email"
+                id="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="shadow appearance-none border rounded w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="john.doe@example.com"
+                required
+              />
+            </div>
+            <div className="mb-6">
+              <label htmlFor="message" className="block text-gray-700 text-sm font-bold mb-2">
+                Message
+              </label>
+              <textarea
+                id="message"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                rows={5}
+                className="shadow appearance-none border rounded w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Your message here..."
+                required
+              ></textarea>
+            </div>
+            <div className="flex items-center justify-center">
+              <button
+                type="submit"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg focus:outline-none focus:shadow-outline transition-colors duration-300"
+              >
+                Send Message
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// From pages/LoginPage.tsx
+const LoginPage = () => {
+  const [email, setEmail] = useState('company@example.com');
+  const [password, setPassword] = useState('password123');
+  const [role, setRole] = useState(UserRole.COMPANY);
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+  const { login } = useAuth();
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setError('');
+    // Basic validation
+    if (!email || !password) {
+      setError('Please fill in all fields.');
+      return;
+    }
+    // Simulate login
+    console.log(`Logging in as ${role} with email: ${email}`);
+    login(email, role);
+    navigate('/dashboard');
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md">
+        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Sign in to your account</h2>
+        <p className="mt-2 text-center text-sm text-gray-600">
+          Or{' '}
+          <Link to="/register" className="font-medium text-blue-600 hover:text-blue-500">
+            create a new account
+          </Link>
+        </p>
+      </div>
+
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="bg-white py-8 px-4 shadow-lg sm:rounded-lg sm:px-10">
+          <form className="space-y-6" onSubmit={handleSubmit}>
+            <div>
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email address</label>
+              <div className="mt-1">
+                <input id="email" name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
+              <div className="mt-1">
+                <input id="password" name="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+              </div>
+            </div>
+
+             <div>
+                <label htmlFor="role" className="block text-sm font-medium text-gray-700">I am a...</label>
+                <select id="role" name="role" value={role} onChange={(e) => setRole(e.target.value)} className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md">
+                  <option>{UserRole.COMPANY}</option>
+                  <option>{UserRole.AGENT}</option>
+                  <option>{UserRole.ADMIN}</option>
+                </select>
+              </div>
+
+            {error && <p className="text-sm text-red-600">{error}</p>}
+
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <input id="remember-me" name="remember-me" type="checkbox" className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded" />
+                <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900">Remember me</label>
+              </div>
+              <div className="text-sm">
+                <a href="#" className="font-medium text-blue-600 hover:text-blue-500">Forgot your password?</a>
+              </div>
+            </div>
+
+            <div>
+              <button type="submit" className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                Sign in
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// From pages/RegisterPage.tsx
+const RegisterPage = () => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [role, setRole] = useState(UserRole.COMPANY);
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+  const { login } = useAuth();
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setError('');
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    if (!email || !password) {
+      setError('Please fill in all fields.');
+      return;
+    }
+    // Simulate registration and login
+    console.log(`Registering as ${role} with email: ${email}`);
+    login(email, role);
+    navigate('/dashboard');
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md">
+        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Create your account</h2>
+         <p className="mt-2 text-center text-sm text-gray-600">
+          Already have an account?{' '}
+          <Link to="/login" className="font-medium text-blue-600 hover:text-blue-500">
+            Sign in
+          </Link>
+        </p>
+      </div>
+
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="bg-white py-8 px-4 shadow-lg sm:rounded-lg sm:px-10">
+          <form className="space-y-6" onSubmit={handleSubmit}>
+            <div>
+              <label htmlFor="role" className="block text-sm font-medium text-gray-700">Register as a...</label>
+              <select id="role" name="role" value={role} onChange={(e) => setRole(e.target.value)} className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md">
+                <option>{UserRole.COMPANY}</option>
+                <option>{UserRole.AGENT}</option>
+              </select>
+            </div>
+          
+            <div>
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email address</label>
+              <div className="mt-1">
+                <input id="email" name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
+              <div className="mt-1">
+                <input id="password" name="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+              </div>
+            </div>
+            
+            <div>
+              <label htmlFor="confirm-password" className="block text-sm font-medium text-gray-700">Confirm Password</label>
+              <div className="mt-1">
+                <input id="confirm-password" name="confirm-password" type="password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+              </div>
+            </div>
+
+            {error && <p className="text-sm text-red-600">{error}</p>}
+
+            <div>
+              <button type="submit" className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                Register
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+
+// From pages/DashboardPage.tsx
+const sampleCompanies = [
+  { name: 'Innovate Inc.', industry: 'Technology', description: 'A leading tech firm specializing in AI and machine learning solutions.', imageUrl: 'https://picsum.photos/seed/company1/400/300' },
+  { name: 'Quantum Solutions', industry: 'Fintech', description: 'Pioneering blockchain technology for secure financial transactions.', imageUrl: 'https://picsum.photos/seed/company2/400/300' },
+  { name: 'GreenLeaf Organics', industry: 'E-commerce', description: 'Online retailer for sustainable and organic consumer products.', imageUrl: 'https://picsum.photos/seed/company3/400/300' },
+];
+
+const sampleAgents = [
+  { name: 'Alice Johnson', specialty: 'Digital Marketing', experience: 8, imageUrl: 'https://picsum.photos/seed/agent1/400/300' },
+  { name: 'Bob Williams', specialty: 'Sales & Business Development', experience: 12, imageUrl: 'https://picsum.photos/seed/agent2/400/300' },
+  { name: 'Charlie Brown', specialty: 'Software Engineering', experience: 5, imageUrl: 'https://picsum.photos/seed/agent3/400/300' },
+];
+
+const DashboardPage = () => {
+  const { user } = useAuth();
+
+  return (
+    <div className="flex min-h-screen bg-gray-100">
+      {/* Sidebar */}
+      <aside className="w-64 bg-gray-800 text-white p-6 hidden md:block">
+        <h2 className="text-2xl font-bold mb-8">Dashboard</h2>
+        <nav>
+          <ul>
+            <li className="mb-4">
+              <a href="#" className="flex items-center p-2 text-base font-normal text-gray-300 rounded-lg bg-gray-700">
+                <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path></svg>
+                <span className="ml-3">Overview</span>
+              </a>
+            </li>
+            <li className="mb-4">
+              <a href="#" className="flex items-center p-2 text-base font-normal text-gray-300 rounded-lg hover:bg-gray-700">
+                 <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                <span className="ml-3">Opportunities</span>
+              </a>
+            </li>
+             <li className="mb-4">
+              <a href="#" className="flex items-center p-2 text-base font-normal text-gray-300 rounded-lg hover:bg-gray-700">
+                <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd"></path></svg>
+                <span className="ml-3">Settings</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 p-6 md:p-10">
+        <div className="max-w-7xl mx-auto">
+          <h1 className="text-3xl font-bold text-gray-800 mb-2">Welcome back, {user?.role}!</h1>
+          <p className="text-gray-600 mb-8">Here's your overview for today.</p>
+
+          {user?.role === UserRole.AGENT && (
+             <section>
+                <h2 className="text-2xl font-semibold text-gray-700 mb-6">Featured Companies</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {sampleCompanies.map((company, index) => (
+                    <CompanyCard key={index} {...company} />
+                  ))}
+                </div>
+              </section>
+          )}
+
+          {user?.role === UserRole.COMPANY && (
+             <section>
+                <h2 className="text-2xl font-semibold text-gray-700 mb-6">Top Agents</h2>
+                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {sampleAgents.map((agent, index) => (
+                    <AgentCard key={index} {...agent} />
+                  ))}
+                </div>
+              </section>
+          )}
+          
+          {(user?.role === UserRole.ADMIN) && (
+             <>
+              <section className="mb-12">
+                <h2 className="text-2xl font-semibold text-gray-700 mb-6">Companies</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {sampleCompanies.map((company, index) => (
+                    <CompanyCard key={index} {...company} />
+                  ))}
+                </div>
+              </section>
+              <section>
+                <h2 className="text-2xl font-semibold text-gray-700 mb-6">Agents</h2>
+                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {sampleAgents.map((agent, index) => (
+                    <AgentCard key={index} {...agent} />
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
+
+        </div>
+      </main>
+    </div>
+  );
+};
+
+
+// From App.tsx
+const Layout = ({ children }) => {
+  const location = useLocation();
+  const noNavFooterPaths = ['/login', '/register'];
+
+  const showNavAndFooter = !noNavFooterPaths.includes(location.pathname);
+
+  return (
+    <div className="flex flex-col min-h-screen">
+      {showNavAndFooter && <Navbar />}
+      <main className="flex-grow">{children}</main>
+      {showNavAndFooter && <Footer />}
+    </div>
+  );
+};
+
+const App = () => {
+  return (
+    <AuthProvider>
+      <HashRouter>
+        <Layout>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+            </Route>
+          </Routes>
+        </Layout>
+      </HashRouter>
+    </AuthProvider>
+  );
+};
+
+// From index.tsx
+const rootElement = document.getElementById('root');
+if (rootElement) {
+  const root = ReactDOM.createRoot(rootElement);
+  root.render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>
+  );
+} else {
+    console.error("Could not find root element to mount to");
+}
+// --- End of inlined script ---
+    </script>
+</body>
+</html>
